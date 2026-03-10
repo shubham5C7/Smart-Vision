@@ -43,30 +43,41 @@ const CameraCapture = () => {
     try {
       const base64Data = imageBase64.split(",")[1]; // Remove base64 header
 
-      const response = await fetch(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=AIzaSyA7pH-BRZBhdQJfmawv9LElpzd8E2D_a0A",
+const response = await fetch(
+  "https://api.groq.com/openai/v1/chat/completions",
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${import.meta.env.VITE_GROQ_API_KEY}`,
+    },
+    body: JSON.stringify({
+      model: "meta-llama/llama-4-scout-17b-16e-instruct",
+      messages: [
         {
-          method: "POST", // API method
-          headers: { "Content-Type": "application/json" }, // JSON request
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  { text: "Describe what you see in this image in 2-3 simple sentences." }, // Prompt
-                  { inline_data: { mime_type: "image/jpeg", data: base64Data } } // Image data
-                ]
-              }
-            ]
-          })
-        }
-      );
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: "Briefly describe this image in one short paragraph covering people, objects, colors, and scene.",
+            },
+            {
+              type: "image_url",
+              image_url: {
+                url: `data:image/jpeg;base64,${base64Data}`,
+              },
+            },
+          ],
+        },
+      ],
+    }),
+  }
+);
 
-      const data = await response.json(); // Convert response to JSON
-      console.log(data,"dra")
+const data = await response.json();
+console.log(data, "groq response");
 
-      const textOutput =
-        data?.candidates?.[0]?.content?.parts?.[0]?.text || "No description available"; // Extract text
-
+const textOutput = data?.choices?.[0]?.message?.content || "No description available";
       setDescription(textOutput); // Store description
 
       // Speak the description using text-to-speech
